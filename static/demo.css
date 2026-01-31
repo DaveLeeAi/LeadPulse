@@ -1,0 +1,244 @@
+.demo-page {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+    min-height: 100vh;
+}
+
+.demo-header {
+    text-align: center;
+    padding: 40px 20px;
+    color: white;
+}
+
+.demo-header h1 {
+    font-size: 2.5em;
+    margin-bottom: 10px;
+}
+
+.demo-main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px 40px;
+}
+
+.demo-card {
+    background: white;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+
+.demo-card h2 {
+    color: #1e40af;
+    margin-bottom: 12px;
+}
+
+.demo-card > p {
+    color: #666;
+    margin-bottom: 20px;
+}
+
+.calculator {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+@media (max-width: 700px) {
+    .calculator {
+        grid-template-columns: 1fr;
+    }
+}
+
+.calc-inputs .form-group {
+    margin-bottom: 14px;
+}
+
+.calc-inputs label {
+    font-size: 0.9em;
+}
+
+.calc-inputs input {
+    padding: 8px 12px;
+}
+
+.calc-results {
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.result-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.result-item:last-child {
+    border-bottom: none;
+}
+
+.result-item .label {
+    color: #64748b;
+}
+
+.result-item .value {
+    font-weight: 600;
+    color: #334155;
+}
+
+.result-item.highlight {
+    background: #fef3c7;
+    margin: 8px -12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border-bottom: none;
+}
+
+.result-item.highlight .value {
+    color: #b45309;
+}
+
+.result-item.highlight-big {
+    background: #fee2e2;
+    margin: 8px -12px;
+    padding: 14px 12px;
+    border-radius: 6px;
+    border-bottom: none;
+}
+
+.result-item.highlight-big .value {
+    color: #dc2626;
+    font-size: 1.3em;
+}
+
+.response-time .form-group {
+    max-width: 300px;
+    margin-bottom: 20px;
+}
+
+.impact-results {
+    background: #f0fdf4;
+    padding: 16px;
+    border-radius: 8px;
+}
+
+.impact-results .result-item {
+    border-bottom-color: #bbf7d0;
+}
+
+.impact-results .highlight .value {
+    color: #16a34a;
+    font-size: 1.2em;
+}
+
+.lead-form .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 500px) {
+    .lead-form .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.chat-section {
+    background: #f0f9ff;
+}
+
+.chat-box {
+    background: white;
+    border: 1px solid #e0e7ff;
+    border-radius: 8px;
+    padding: 16px;
+    height: 250px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+}
+
+.chat-message {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    max-width: 80%;
+}
+
+.chat-message.user {
+    background: #2563eb;
+    color: white;
+    margin-left: auto;
+    text-align: right;
+}
+
+.chat-message.bot {
+    background: #e5e7eb;
+    color: #1f2937;
+}
+
+.chat-input {
+    display: flex;
+    gap: 10px;
+}
+
+.chat-input input {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+}
+
+.chat-input button {
+    padding: 12px 24px;
+}
+
+.services-list {
+    list-style: none;
+}
+
+.services-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.services-list li:last-child {
+    border-bottom: none;
+}
+
+.promo-card {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border: 2px solid #f59e0b;
+}
+
+.promo-card h2 {
+    color: #b45309;
+}
+
+.promo-card ul {
+    list-style: none;
+}
+
+.promo-card li {
+    padding: 8px 0;
+    padding-left: 24px;
+    position: relative;
+}
+
+.promo-card li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 14px;
+    width: 12px;
+    height: 12px;
+    background: #f59e0b;
+    border-radius: 50%;
+}
+
+.demo-footer {
+    text-align: center;
+    padding: 30px;
+    color: rgba(255,255,255,0.7);
+}

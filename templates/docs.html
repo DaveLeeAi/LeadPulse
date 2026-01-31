@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Documentation - LeadPulse</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="/" class="back-link">&larr; Back to Home</a>
+            <h1>LeadPulse API Documentation</h1>
+        </header>
+
+        <main>
+            <section class="card">
+                <h2>Endpoints</h2>
+                
+                <article class="endpoint">
+                    <h3>POST /api/analyze</h3>
+                    <p>Analyze a business website and extract information.</p>
+                    <h4>Form Data</h4>
+                    <ul>
+                        <li><code>url</code> (required): Business website URL</li>
+                        <li><code>create_kb</code> (optional): Create knowledge base (default: true)</li>
+                    </ul>
+                    <h4>Example</h4>
+                    <pre>curl -X POST "http://localhost:5000/api/analyze" \
+  -F "url=https://example-business.com" \
+  -F "create_kb=true"</pre>
+                </article>
+
+                <article class="endpoint">
+                    <h3>POST /api/leads/sms</h3>
+                    <p>Create a lead from SMS channel.</p>
+                    <h4>Form Data</h4>
+                    <ul>
+                        <li><code>business_id</code> (required): Business UUID</li>
+                        <li><code>phone</code> (required): Phone number</li>
+                        <li><code>message</code> (optional): SMS content</li>
+                        <li><code>name</code> (optional): Customer name</li>
+                    </ul>
+                    <h4>Example</h4>
+                    <pre>curl -X POST "http://localhost:5000/api/leads/sms" \
+  -F "business_id=YOUR_BUSINESS_ID" \
+  -F "phone=555-123-4567" \
+  -F "message=I need a quote" \
+  -F "name=John Doe"</pre>
+                </article>
+
+                <article class="endpoint">
+                    <h3>POST /api/leads/chat</h3>
+                    <p>Create a lead from chat/web form.</p>
+                    <h4>Form Data</h4>
+                    <ul>
+                        <li><code>business_id</code> (required): Business UUID</li>
+                        <li><code>name</code> (required): Customer name</li>
+                        <li><code>email</code> (optional): Email address</li>
+                        <li><code>phone</code> (optional): Phone number</li>
+                        <li><code>message</code> (required): Message content</li>
+                        <li><code>page_url</code> (optional): Source page URL</li>
+                    </ul>
+                    <h4>Example</h4>
+                    <pre>curl -X POST "http://localhost:5000/api/leads/chat" \
+  -F "business_id=YOUR_BUSINESS_ID" \
+  -F "name=Jane Smith" \
+  -F "email=jane@example.com" \
+  -F "message=What are your hours?"</pre>
+                </article>
+
+                <article class="endpoint">
+                    <h3>POST /api/leads/email</h3>
+                    <p>Create a lead from email channel.</p>
+                    <h4>Form Data</h4>
+                    <ul>
+                        <li><code>business_id</code> (required): Business UUID</li>
+                        <li><code>email</code> (required): Email address</li>
+                        <li><code>subject</code> (optional): Email subject</li>
+                        <li><code>body</code> (required): Email body</li>
+                        <li><code>name</code> (optional): Customer name</li>
+                    </ul>
+                </article>
+
+                <article class="endpoint">
+                    <h3>POST /api/ghl/push/{lead_id}</h3>
+                    <p>Push a lead to GoHighLevel CRM.</p>
+                    <p><strong>Note:</strong> Returns mock response unless <code>GHL_API_KEY</code> and <code>GHL_LOCATION_ID</code> are configured.</p>
+                    <h4>Example</h4>
+                    <pre>curl -X POST "http://localhost:5000/api/ghl/push/LEAD_ID"</pre>
+                </article>
+
+                <article class="endpoint">
+                    <h3>POST /api/receptionist/chat</h3>
+                    <p>Chat with the AI receptionist.</p>
+                    <h4>Form Data</h4>
+                    <ul>
+                        <li><code>business_id</code> (required): Business UUID</li>
+                        <li><code>user_message</code> (required): User's question</li>
+                    </ul>
+                    <h4>Example</h4>
+                    <pre>curl -X POST "http://localhost:5000/api/receptionist/chat" \
+  -F "business_id=YOUR_BUSINESS_ID" \
+  -F "user_message=What are your prices?"</pre>
+                </article>
+
+                <article class="endpoint">
+                    <h3>POST /api/leads/{lead_id}/simulate-followup</h3>
+                    <p>Simulate the 48-hour follow-up sequence.</p>
+                    <h4>Example</h4>
+                    <pre>curl -X POST "http://localhost:5000/api/leads/LEAD_ID/simulate-followup"</pre>
+                </article>
+
+                <article class="endpoint">
+                    <h3>GET /api/leads/{lead_id}/followups</h3>
+                    <p>Get follow-up timeline for a lead.</p>
+                    <h4>Example</h4>
+                    <pre>curl "http://localhost:5000/api/leads/LEAD_ID/followups"</pre>
+                </article>
+            </section>
+
+            <section class="card">
+                <h2>Environment Variables</h2>
+                <table class="env-table">
+                    <thead>
+                        <tr>
+                            <th>Variable</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>OPENAI_API_KEY</code></td>
+                            <td>No</td>
+                            <td>Enables LLM extraction and AI receptionist. Without it, uses heuristic methods.</td>
+                        </tr>
+                        <tr>
+                            <td><code>GHL_API_KEY</code></td>
+                            <td>No</td>
+                            <td>GoHighLevel API key for real CRM integration.</td>
+                        </tr>
+                        <tr>
+                            <td><code>GHL_LOCATION_ID</code></td>
+                            <td>No</td>
+                            <td>GoHighLevel location ID for your sub-account.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

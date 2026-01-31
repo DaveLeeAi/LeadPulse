@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ business.business_name or 'Business' }} - LeadPulse Demo</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/demo.css">
+</head>
+<body class="demo-page">
+    <header class="demo-header">
+        <h1>{{ business.business_name or 'Your Business' }}</h1>
+        <p>See how LeadPulse can transform your lead capture</p>
+    </header>
+
+    <main class="demo-main">
+        <section class="demo-card">
+            <h2>Missed Call Calculator</h2>
+            <p>See how much revenue you might be losing from missed calls</p>
+            
+            <div class="calculator">
+                <div class="calc-inputs">
+                    <div class="form-group">
+                        <label>Calls per day</label>
+                        <input type="number" id="callsPerDay" value="10" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Missed call % </label>
+                        <input type="number" id="missedPct" value="30" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>% that are new customers</label>
+                        <input type="number" id="newCustPct" value="40" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Close rate %</label>
+                        <input type="number" id="closeRate" value="50" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Average job value ($)</label>
+                        <input type="number" id="avgValue" value="200" min="0">
+                    </div>
+                </div>
+
+                <div class="calc-results">
+                    <div class="result-item">
+                        <span class="label">Missed calls/month:</span>
+                        <span class="value" id="missedMonth">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="label">Lost potential customers/month:</span>
+                        <span class="value" id="lostCustomers">-</span>
+                    </div>
+                    <div class="result-item highlight">
+                        <span class="label">Lost revenue/month:</span>
+                        <span class="value" id="lostRevMonth">-</span>
+                    </div>
+                    <div class="result-item highlight-big">
+                        <span class="label">Lost revenue/year:</span>
+                        <span class="value" id="lostRevYear">-</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="demo-card">
+            <h2>Response Time Impact</h2>
+            <p>How quickly you respond dramatically affects your conversion rate</p>
+            
+            <div class="response-time">
+                <div class="form-group">
+                    <label>Current average response time</label>
+                    <select id="responseTime">
+                        <option value="1.0">Within 5 minutes</option>
+                        <option value="0.85">10 minutes</option>
+                        <option value="0.65" selected>30 minutes</option>
+                        <option value="0.45">1 hour</option>
+                        <option value="0.25">3 hours</option>
+                        <option value="0.10">6+ hours</option>
+                    </select>
+                </div>
+                
+                <div class="impact-results">
+                    <div class="result-item">
+                        <span class="label">Current conversion multiplier:</span>
+                        <span class="value" id="currentMult">0.65x</span>
+                    </div>
+                    <div class="result-item highlight">
+                        <span class="label">If you responded in 5 mins, you could recover:</span>
+                        <span class="value" id="recoveredRev">-</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="demo-card">
+            <h2>Contact Us</h2>
+            <form id="leadForm" class="lead-form">
+                <input type="hidden" name="business_id" value="{{ business.id }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" name="phone">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <textarea name="message" rows="3" required></textarea>
+                </div>
+                <button type="submit">Send Message</button>
+            </form>
+            <div id="formResult"></div>
+        </section>
+
+        <section class="demo-card chat-section">
+            <h2>Chat with {{ business.persona_name or 'AI Assistant' }}</h2>
+            <div id="chatBox" class="chat-box">
+                <div class="chat-message bot">
+                    Hi there! Welcome to {{ business.business_name or 'our business' }}. How can I help you today?
+                </div>
+            </div>
+            <form id="chatForm" class="chat-input">
+                <input type="text" id="chatInput" placeholder="Ask a question..." autocomplete="off">
+                <button type="submit">Send</button>
+            </form>
+        </section>
+
+        {% if business.services_json %}
+        <section class="demo-card">
+            <h2>Our Services</h2>
+            <ul class="services-list">
+                {% for service in business.services_json %}
+                <li>{{ service if service is string else service }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+
+        {% if business.promotions_json %}
+        <section class="demo-card promo-card">
+            <h2>Current Promotions</h2>
+            <ul>
+                {% for promo in business.promotions_json %}
+                <li>{{ promo }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+    </main>
+
+    <footer class="demo-footer">
+        <p>Powered by LeadPulse MVP</p>
+    </footer>
+
+    <script>
+        const businessId = '{{ business.id }}';
+
+        function calculate() {
+            const callsPerDay = parseFloat(document.getElementById('callsPerDay').value) || 0;
+            const missedPct = parseFloat(document.getElementById('missedPct').value) / 100;
+            const newCustPct = parseFloat(document.getElementById('newCustPct').value) / 100;
+            const closeRate = parseFloat(document.getElementById('closeRate').value) / 100;
+            const avgValue = parseFloat(document.getElementById('avgValue').value) || 0;
+            const responseMult = parseFloat(document.getElementById('responseTime').value);
+
+            const missedMonth = Math.round(callsPerDay * 30 * missedPct);
+            const lostCustomers = Math.round(missedMonth * newCustPct * closeRate);
+            const lostRevMonth = Math.round(lostCustomers * avgValue);
+            const lostRevYear = lostRevMonth * 12;
+
+            document.getElementById('missedMonth').textContent = missedMonth;
+            document.getElementById('lostCustomers').textContent = lostCustomers;
+            document.getElementById('lostRevMonth').textContent = '$' + lostRevMonth.toLocaleString();
+            document.getElementById('lostRevYear').textContent = '$' + lostRevYear.toLocaleString();
+
+            document.getElementById('currentMult').textContent = responseMult + 'x';
+            
+            const potentialRecovery = Math.round(lostRevYear * (1 - responseMult));
+            document.getElementById('recoveredRev').textContent = '$' + potentialRecovery.toLocaleString() + '/year';
+        }
+
+        document.querySelectorAll('.calculator input, .response-time select').forEach(el => {
+            el.addEventListener('input', calculate);
+            el.addEventListener('change', calculate);
+        });
+
+        calculate();
+
+        document.getElementById('leadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            formData.append('page_url', window.location.href);
+
+            const response = await fetch('/api/leads/chat', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            
+            document.getElementById('formResult').innerHTML = data.success 
+                ? '<p class="status success">Thanks! We\'ll be in touch soon.</p>'
+                : '<p class="status error">There was an error. Please try again.</p>';
+        });
+
+        document.getElementById('chatForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+            input.value = '';
+
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML += `<div class="chat-message user">${message}</div>`;
+
+            const formData = new FormData();
+            formData.append('business_id', businessId);
+            formData.append('user_message', message);
+
+            try {
+                const response = await fetch('/api/receptionist/chat', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                chatBox.innerHTML += `<div class="chat-message bot">${data.response}</div>`;
+            } catch (err) {
+                chatBox.innerHTML += `<div class="chat-message bot">Sorry, I'm having trouble responding right now.</div>`;
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+    </script>
+</body>
+</html>

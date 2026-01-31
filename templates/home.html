@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadPulse MVP</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>LeadPulse MVP</h1>
+            <p>Turn any business website into a lead generation machine</p>
+        </header>
+
+        <main>
+            <section class="card">
+                <h2>Step 1: Enter Business URL</h2>
+                <form id="analyzeForm">
+                    <div class="form-group">
+                        <input type="url" id="urlInput" name="url" placeholder="https://example-business.com" required>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label>
+                            <input type="checkbox" id="createKb" name="create_kb" checked>
+                            Create Knowledge Base (enables AI features)
+                        </label>
+                    </div>
+                    <button type="submit" id="analyzeBtn">Analyze Website</button>
+                </form>
+                <div id="status" class="status"></div>
+            </section>
+
+            {% if businesses %}
+            <section class="card">
+                <h2>Recent Businesses</h2>
+                <ul class="business-list">
+                    {% for b in businesses %}
+                    <li>
+                        <a href="/business/{{ b.id }}">
+                            <strong>{{ b.business_name or 'Unnamed' }}</strong>
+                            <span class="url">{{ b.source_url[:50] }}...</span>
+                            <span class="platform">{{ b.platform_detected }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+
+            <section class="card">
+                <h2>Quick Links</h2>
+                <a href="/docs-api" class="btn-secondary">API Documentation</a>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('analyzeBtn');
+            const status = document.getElementById('status');
+            
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+            status.innerHTML = '<p>Scraping website... This may take a moment.</p>';
+            status.className = 'status info';
+
+            const formData = new FormData();
+            formData.append('url', document.getElementById('urlInput').value);
+            formData.append('create_kb', document.getElementById('createKb').checked);
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    status.innerHTML = `<p>Success! Platform: ${data.platform}, Pages scraped: ${data.pages_scraped}</p>`;
+                    status.className = 'status success';
+                    setTimeout(() => {
+                        window.location.href = '/business/' + data.business_id;
+                    }, 1000);
+                } else {
+                    status.innerHTML = `<p>${data.error}</p><p><a href="/business/${data.business_id}">Continue with manual entry</a></p>`;
+                    status.className = 'status warning';
+                }
+            } catch (err) {
+                status.innerHTML = '<p>Error analyzing website. Please try again.</p>';
+                status.className = 'status error';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Analyze Website';
+            }
+        });
+    </script>
+</body>
+</html>

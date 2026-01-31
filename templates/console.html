@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Console - LeadPulse</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="/" class="back-link">&larr; Back to Home</a>
+            <h1>{{ business.business_name or 'Business Console' }}</h1>
+            <p class="meta">Platform: {{ business.platform_detected }} | <a href="{{ business.source_url }}" target="_blank">View Source</a></p>
+        </header>
+
+        <main>
+            <section class="card">
+                <h2>Step 2-3: Business Information (Editable)</h2>
+                <form id="businessForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Business Name</label>
+                            <input type="text" name="business_name" value="{{ business.business_name or '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Industry</label>
+                            <input type="text" name="industry" value="{{ business.industry or '' }}">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="text" name="phone" value="{{ business.phone or '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" name="email" value="{{ business.email or '' }}">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" name="address" value="{{ business.address or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Hours</label>
+                        <input type="text" name="hours_text" value="{{ business.hours_text or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Services (JSON array)</label>
+                        <textarea name="services_json" rows="3">{{ business.services_json | tojson if business.services_json else '[]' }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Prices (JSON array)</label>
+                        <textarea name="prices_json" rows="3">{{ business.prices_json | tojson if business.prices_json else '[]' }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Promotions (JSON array)</label>
+                        <textarea name="promotions_json" rows="2">{{ business.promotions_json | tojson if business.promotions_json else '[]' }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Knowledge Base Text</label>
+                        <textarea name="kb_text" rows="6">{{ business.kb_text or '' }}</textarea>
+                    </div>
+                    <button type="submit">Save Changes</button>
+                </form>
+                <div id="saveStatus" class="status"></div>
+            </section>
+
+            <section class="card">
+                <h2>Step 4: AI Persona Settings</h2>
+                <form id="personaForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>AI Persona Name</label>
+                            <input type="text" name="persona_name" value="{{ business.persona_name or 'AI Assistant' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Currency</label>
+                            <select name="currency">
+                                <option value="USD" {{ 'selected' if business.currency == 'USD' else '' }}>USD ($)</option>
+                                <option value="EUR" {{ 'selected' if business.currency == 'EUR' else '' }}>EUR</option>
+                                <option value="GBP" {{ 'selected' if business.currency == 'GBP' else '' }}>GBP</option>
+                                <option value="CAD" {{ 'selected' if business.currency == 'CAD' else '' }}>CAD</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit">Save Persona</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Step 5: Opening Message Preview</h2>
+                <div class="preview-box">
+                    <p><strong>{{ business.persona_name or 'AI Assistant' }}:</strong></p>
+                    <p>"Hi there! Welcome to {{ business.business_name or 'our business' }}. How can I help you today? I can answer questions about our services, hours, or pricing."</p>
+                </div>
+            </section>
+
+            <section class="card actions-section">
+                <h2>Actions</h2>
+                <div class="btn-group">
+                    <button onclick="generateDemo()">Generate Demo Site</button>
+                    <button onclick="openTestLead()">Create Test Lead</button>
+                    <button onclick="openReceptionist()">Test Receptionist</button>
+                </div>
+                <div id="demoLink" class="status"></div>
+            </section>
+
+            <section class="card">
+                <h2>Leads ({{ leads|length }})</h2>
+                {% if leads %}
+                <table class="leads-table">
+                    <thead>
+                        <tr>
+                            <th>Channel</th>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Message</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lead in leads %}
+                        <tr>
+                            <td><span class="badge">{{ lead.channel }}</span></td>
+                            <td>{{ lead.name or 'N/A' }}</td>
+                            <td>{{ lead.phone or lead.email or 'N/A' }}</td>
+                            <td class="message-cell">{{ (lead.message or '')[:50] }}...</td>
+                            <td>
+                                <button class="btn-sm" onclick="simulateFollowup('{{ lead.id }}')">Simulate Follow-Up</button>
+                                <button class="btn-sm" onclick="pushToGHL('{{ lead.id }}')">Push to GHL</button>
+                                <button class="btn-sm" onclick="viewFollowups('{{ lead.id }}')">View Timeline</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p>No leads yet. Create a test lead to get started.</p>
+                {% endif %}
+            </section>
+        </main>
+
+        <div id="modal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal()">&times;</span>
+                <div id="modalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const businessId = '{{ business.id }}';
+
+        document.getElementById('businessForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                data.services_json = JSON.parse(data.services_json || '[]');
+                data.prices_json = JSON.parse(data.prices_json || '[]');
+                data.promotions_json = JSON.parse(data.promotions_json || '[]');
+            } catch (err) {
+                alert('Invalid JSON in one of the fields');
+                return;
+            }
+
+            const response = await fetch(`/api/business/${businessId}/save`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            
+            const status = document.getElementById('saveStatus');
+            if (response.ok) {
+                status.textContent = 'Saved successfully!';
+                status.className = 'status success';
+            } else {
+                status.textContent = 'Error saving';
+                status.className = 'status error';
+            }
+        });
+
+        document.getElementById('personaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+
+            await fetch(`/api/business/${businessId}/save`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            alert('Persona saved!');
+        });
+
+        async function generateDemo() {
+            const response = await fetch(`/api/business/${businessId}/generate-demo`, {method: 'POST'});
+            const data = await response.json();
+            const link = document.getElementById('demoLink');
+            link.innerHTML = `Demo site ready: <a href="${data.demo_url}" target="_blank">${data.demo_url}</a>`;
+            link.className = 'status success';
+        }
+
+        function openTestLead() {
+            document.getElementById('modalBody').innerHTML = `
+                <h3>Create Test Lead</h3>
+                <form id="testLeadForm">
+                    <div class="form-group">
+                        <label>Channel</label>
+                        <select name="channel">
+                            <option value="sms">SMS</option>
+                            <option value="chat">Chat</option>
+                            <option value="email">Email</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" name="name" value="Test Customer">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" name="phone" value="555-123-4567">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" value="test@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Message</label>
+                        <textarea name="message">Hi, I'm interested in your services. What are your prices?</textarea>
+                    </div>
+                    <button type="submit">Create Lead</button>
+                </form>
+                <div id="leadResult"></div>
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+
+            document.getElementById('testLeadForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                formData.append('business_id', businessId);
+                const channel = formData.get('channel');
+
+                const response = await fetch('/api/leads/' + channel, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                document.getElementById('leadResult').innerHTML = `
+                    <p class="status success">Lead created!</p>
+                    <h4>GHL Payload:</h4>
+                    <pre>${JSON.stringify(data.ghl_payload, null, 2)}</pre>
+                `;
+            });
+        }
+
+        function openReceptionist() {
+            document.getElementById('modalBody').innerHTML = `
+                <h3>Test AI Receptionist</h3>
+                <div id="chatHistory" class="chat-history"></div>
+                <form id="chatForm">
+                    <div class="form-group">
+                        <input type="text" name="message" placeholder="Ask a question..." autocomplete="off">
+                    </div>
+                    <button type="submit">Send</button>
+                </form>
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+
+            document.getElementById('chatForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const input = e.target.message;
+                const message = input.value;
+                input.value = '';
+
+                const history = document.getElementById('chatHistory');
+                history.innerHTML += `<p class="user-msg"><strong>You:</strong> ${message}</p>`;
+
+                const formData = new FormData();
+                formData.append('business_id', businessId);
+                formData.append('user_message', message);
+
+                const response = await fetch('/api/receptionist/chat', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                history.innerHTML += `<p class="bot-msg"><strong>AI (${data.mode}):</strong> ${data.response}</p>`;
+                history.scrollTop = history.scrollHeight;
+            });
+        }
+
+        async function simulateFollowup(leadId) {
+            const response = await fetch(`/api/leads/${leadId}/simulate-followup`, {method: 'POST'});
+            const data = await response.json();
+            viewFollowups(leadId);
+        }
+
+        async function viewFollowups(leadId) {
+            const response = await fetch(`/api/leads/${leadId}/followups`);
+            const data = await response.json();
+
+            let html = '<h3>Follow-Up Timeline</h3>';
+            if (data.followups.length === 0) {
+                html += '<p>No follow-ups scheduled. Click "Simulate Follow-Up" to create them.</p>';
+            } else {
+                html += '<div class="timeline">';
+                data.followups.forEach(f => {
+                    const time = new Date(f.scheduled_at).toLocaleString();
+                    html += `
+                        <div class="timeline-item">
+                            <span class="step">Step ${f.step}</span>
+                            <span class="time">${time}</span>
+                            <p>${f.message_text}</p>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            document.getElementById('modalBody').innerHTML = html;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        async function pushToGHL(leadId) {
+            const response = await fetch(`/api/ghl/push/${leadId}`, {method: 'POST'});
+            const data = await response.json();
+            
+            document.getElementById('modalBody').innerHTML = `
+                <h3>GHL Push Result</h3>
+                <p class="status ${data.success ? 'success' : 'error'}">${data.message}</p>
+                <p>Mode: ${data.mode}</p>
+                ${data.payload ? `<pre>${JSON.stringify(data.payload, null, 2)}</pre>` : ''}
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') closeModal();
+        });
+    </script>
+</body>
+</html>
