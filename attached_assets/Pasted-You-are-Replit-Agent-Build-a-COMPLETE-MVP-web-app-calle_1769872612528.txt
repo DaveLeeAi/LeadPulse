@@ -1,0 +1,176 @@
+You are Replit Agent. Build a COMPLETE MVP web app called “LeadPulse MVP” that does the following end-to-end with minimal dependencies and minimal compute usage. Use Python + FastAPI for backend, SQLite for storage, and a simple HTML/JS frontend (no React). Prioritize reliability and low cost over fancy UI.
+
+GOAL
+A solopreneur MVP that:
+1) Takes a business website URL
+2) Scrapes public pages (About/Services/Pricing/FAQ/Contact/Promotions/Hours)
+3) Extracts structured business info into a “console” view
+4) Generates a demo website page for that business showing “missed calls / lost potential customers” calculators + the system narrative
+5) Provides SMS/Email/Chat lead capture endpoints that create a lead record and show how it would push into GoHighLevel (GHL) (for MVP: implement a mock “GHL push” + a real webhook-ready adapter stub)
+6) Builds a simple RAG-style “AI receptionist” text chat demo grounded ONLY in scraped public data (no hallucinations; if unsure say you don’t know and suggest calling the business)
+7) Includes a “48-hour socially ambiguous” follow-up simulator: first message is human, no discount; if no response after 48h, send a soft nudge; only after further delay suggest a coupon (simulated, no real sending required in MVP)
+
+IMPORTANT CONSTRAINTS
+- Keep it lightweight: do NOT use Playwright/Puppeteer. HTTP scraping only.
+- Obey robots.txt in a basic way: if blocked, show “cannot scrape; use manual mode.”
+- Rate limit: max 1 req/sec, max 20 pages total, max 2 crawl depth.
+- Must have “Continue Manually” edits in the console for missing fields.
+- Do NOT require external paid APIs to run. LLM is optional:
+  - If OPENAI_API_KEY exists, enable LLM extraction + receptionist.
+  - If not, run with heuristic extraction + keyword search + simple FAQ retrieval.
+- Provide a .env.example and clear README with run steps and test commands.
+- Create minimal UI that matches these screens conceptually:
+  Step 1: Paste URL → Detect platform
+  Step 2: Choose “Create Knowledge Base” checkbox (default ON)
+  Step 3: Show extracted insights fields (editable)
+  Step 4: Define AI persona name + currency
+  Step 5: Show opening message preview
+  Buttons: “Generate Demo Site”, “Simulate Follow-Up”, “Test Receptionist”
+
+TECH STACK
+Backend: Python 3, FastAPI, Uvicorn, SQLite, Jinja2 templates (or plain HTML), requests, beautifulsoup4, lxml, tldextract, trafilatura.
+Optional: openai python SDK only if key exists.
+Frontend: simple HTML + CSS + vanilla JS (fetch calls).
+
+DATA MODELS (SQLite)
+Table businesses:
+- id (uuid)
+- source_url
+- platform_detected
+- created_at
+- business_name
+- industry
+- services_json
+- prices_json
+- hours_text
+- promotions_json
+- faq_json
+- phone
+- email
+- address
+- about_url
+- services_url
+- pricing_url
+- faq_url
+- contact_url
+- kb_text (clean bullet facts)
+- raw_pages_json (store list of {url, text_snippet})
+- demo_slug
+
+Table leads:
+- id (uuid)
+- business_id
+- channel (sms/chat/email)
+- name
+- phone
+- email
+- message
+- page_url
+- created_at
+- status (new/engaged/booked/closed)
+- last_reply_at
+- tags_json
+- ghl_payload_json (what we would send)
+- notes
+
+Table followups:
+- id
+- lead_id
+- step (1/2/3)
+- scheduled_at
+- sent_at
+- message_text
+- mode (simulated)
+
+SCRAPING + EXTRACTION
+1) Fetch homepage HTML.
+2) Detect platform via markers: shopify (cdn.shopify.com), wordpress (wp-content), wix, squarespace else unknown.
+3) Attempt sitemap.xml or sitemap_index.xml. If found, pick top URLs matching keywords.
+4) If no sitemap, crawl homepage internal links; score links by keywords: about, services, pricing, faq, contact, hours, specials, coupons, promotions, refund, warranty.
+5) Fetch selected pages (<=20). Extract main text with trafilatura.
+6) Parse JSON-LD (script type application/ld+json) for LocalBusiness fields (name, telephone, address, openingHours).
+7) Build structured profile with heuristics first; then if OPENAI_API_KEY exists, send a single prompt to extract final JSON schema strictly from the scraped texts.
+8) Create kb_text = 10–25 bullet “facts” derived from the content (include services, hours, areas served, pricing hints, contact methods, promos).
+
+AI RECEPTIONIST DEMO (RAG-lite)
+- Implement /api/receptionist/chat that takes business_id + user_message.
+- Retrieve top relevant snippets from kb_text + raw page snippets by simple keyword scoring (no vector DB in MVP).
+- Respond:
+  - If OPENAI_API_KEY exists, call model with system prompt: “Answer only from provided snippets, cite which snippet source URL used, if missing say you don’t know.”
+  - If no key, return a templated answer based on retrieved snippets; if none, say you don’t know.
+- Must never invent prices/hours if not present.
+
+MISSED CALL / LOST CUSTOMER CALCULATOR (Demo Site)
+Add calculator UI on demo page with inputs:
+- calls_per_day
+- missed_call_pct
+- pct_new_customers
+- close_rate
+- avg_job_value
+Outputs:
+- missed_calls_month
+- lost_customers_month
+- lost_revenue_month
+- lost_revenue_year
+Also add response-time impact slider with conservative multipliers:
+<=5m 1.0, 10m 0.85, 30m 0.65, 1h 0.45, 3h 0.25, 6h 0.10.
+Show “potential recovered” compared to current response time.
+
+LEAD CAPTURE ENDPOINTS (MVP)
+- POST /api/leads/sms (phone, message, optional name)
+- POST /api/leads/chat (name, email/phone, message, page_url)
+- POST /api/leads/email (email, subject, body, name)
+Each should:
+- create lead row
+- attach to business_id
+- build a “GHL payload” JSON containing contact fields + tags + custom fields (service requested guessed via keyword match)
+- store payload in leads. For MVP: show “Ready to push to GHL” with payload.
+
+GHL PUSH (MVP STUB)
+- Implement /api/ghl/push/{lead_id}
+- For now: do NOT call real GHL API unless env vars exist:
+  GHL_API_KEY, GHL_LOCATION_ID
+If they exist, implement real call with requests (simple create/update contact). If not, return “mock push success” and log payload.
+Document required env vars and endpoints.
+
+48-HOUR FOLLOW-UP SIMULATOR
+- Provide a button “Simulate Follow-Up” in console for a selected lead:
+  Step 1 immediate: human tone, ask 1 question, no discount.
+  Step 2 scheduled +48h if no reply: soft nudge, offer to answer questions.
+  Step 3 scheduled +96h if no reply: optional small incentive/coupon wording (still non-pushy).
+Store followups rows; show them in UI timeline. Simulation only.
+
+UI PAGES
+- / (home) URL input + “Create knowledge base” checkbox + button “Analyze”
+- /business/{id} console: show extracted fields editable, save button, “Generate Demo Site”, “Create Test Lead”, “Simulate Follow-Up”, “Test Receptionist”
+- /demo/{slug} demo website for that business (public)
+- /docs page with endpoints + curl examples
+
+ACCEPTANCE TESTS (must pass)
+1) Enter a real business URL → returns console with platform detected and at least business_name OR phone OR address if present; else shows manual edit mode.
+2) Demo site is generated and loads; calculator works in browser with outputs.
+3) Create a test SMS lead → lead stored and visible; GHL payload shown.
+4) Receptionist chat answers using only kb_text and page snippets; if missing info, says “I don’t know.”
+5) Follow-up simulator creates 3 followup steps with correct schedule times.
+
+DELIVERABLES
+- Complete runnable Replit project
+- README.md with: setup, env vars, run, test URLs, curl commands
+- .env.example
+- Clean code structure:
+  /app/main.py
+  /app/scraper.py
+  /app/extract.py
+  /app/receptionist.py
+  /app/ghl.py
+  /app/db.py
+  /templates/*.html
+  /static/*.css, *.js
+
+STOP CONDITIONS (avoid credit burn)
+- Do not add extra features beyond the above.
+- If a site blocks scraping or uses heavy JS, display a clear message and allow manual entry; do NOT add headless browser.
+- Keep UI simple, functional.
+- Implement the shortest path to pass acceptance tests.
+
+Now implement it fully.
